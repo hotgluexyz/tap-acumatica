@@ -1,6 +1,8 @@
 """Tests standard tap features using the built-in SDK tests library."""
 
 import datetime
+import time
+from unittest import mock
 
 import pytest
 from hotglue_singer_sdk.testing import get_standard_tap_tests
@@ -31,3 +33,23 @@ def test_standard(test_func):
 
 
 # TODO: Create additional tests as appropriate for your tap.
+
+
+@pytest.mark.parametrize(("seconds_left", "refreshes"), [(3600, False), (60, True)])
+def test_stored_access_token_is_reused_until_near_expiry(seconds_left, refreshes):
+    """A fresh run must not rotate the single-use refresh token while the token is valid."""
+    config = {
+        **SAMPLE_CONFIG,
+        "refresh_token": "refresh",
+        "access_token": "stored",
+        "expires_in": int(time.time()) + seconds_left,
+    }
+    stream = TapAcumatica(config=config).discover_streams()[0]
+    authenticator_cls = type(stream.authenticator)
+    authenticator_cls._SingletonMeta__single_instance = None  # each case needs a new instance
+    with mock.patch.object(authenticator_cls, "update_access_token") as refresh:
+        authenticator = stream.authenticator
+        headers = authenticator.auth_headers
+    assert refresh.called is refreshes
+    if not refreshes:
+        assert headers["Authorization"] == "Bearer stored"
