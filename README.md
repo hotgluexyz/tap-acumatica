@@ -18,6 +18,8 @@ A [Singer](https://www.singer.io/) tap that extracts data from **Acumatica**. It
 | `branches` | `PUT` `{api_url}/entity/Default/{version}/CompaniesStructure` | `BranchID` | — |
 | `companies` | `PUT` `{api_url}/entity/Default/{version}/CompaniesStructure` | `id` | — |
 | `currencies` | `GET` `{api_url}/entity/Default/{version}/Currency` | `id` | `LastModifiedDateTime` |
+| `subaccounts` | `GET` `{api_url}/entity/Default/{version}/Subaccount` | `id` | — (full sync; no modified date) |
+| `vendor_classes` | `GET` `{api_url}/entity/Default/{version}/VendorClass` | `id` | — (full sync) |
 | `vendors` | `GET` `{api_url}/entity/Default/{version}/Vendor` | `id` | `LastModifiedDateTime` |
 
 Account, currency, and vendor records are paged with `$top` and `$skip` (100 per page). Incremental syncs send `$filter=LastModifiedDateTime ge {bookmark}`. Field values are unwrapped from Acumatica's `{"value": ...}` objects before they are emitted. Vendor requests expand attributes, contacts and their addresses, the main, primary, remittance, and shipping contacts and their addresses, and payment instructions. Account and currency have no linked records to expand. Companies and branches both come from the Company Branch inquiry: one `PUT` with `Results` expanded returns every branch. Companies keeps one record per company `id` and the company fields only. Branches keeps every row and uses `BranchID` as the primary key, because the inquiry `id` is the company GUID and repeats for each branch of that company. That screen has no replication field.
@@ -60,6 +62,7 @@ tap-acumatica --help
 | `client_id` | string | yes | — | OAuth client ID. |
 | `client_secret` | string | yes | — | OAuth client secret. |
 | `refresh_token` | string | no | — | OAuth refresh token (if applicable). |
+| `endpoint_version` | string | no | newest on the instance | `Default` contract version to use, such as `24.200.001`. Pin it so an Acumatica upgrade cannot change field names. |
 
 Run `tap-acumatica --about` (or `tap-acumatica --about --format=markdown`) for the authoritative schema for your installed version.
 
@@ -111,7 +114,7 @@ tap-acumatica --about
 
 ## API / documentation
 
-`api_url` is the required Acumatica site root. The tap reads `{api_url}/entity` once and calls the latest `Default` contract version. The OAuth token endpoint is `{api_url}/identity/connect/token`.
+`api_url` is the required Acumatica site root. The tap calls the `Default` contract version set in `endpoint_version`. Without it, the tap reads `{api_url}/entity` once and calls the newest `Default` version. The OAuth token endpoint is `{api_url}/identity/connect/token`.
 
 
 ## License
