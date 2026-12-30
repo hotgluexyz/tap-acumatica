@@ -17,6 +17,8 @@ from tap_acumatica.streams import (
     BranchesStream,
     CompaniesStream,
     CurrenciesStream,
+    SubaccountsStream,
+    VendorClassesStream,
     VendorsStream,
 )
 
@@ -25,6 +27,8 @@ STREAM_TYPES = [
     BranchesStream,
     CompaniesStream,
     CurrenciesStream,
+    SubaccountsStream,
+    VendorClassesStream,
     VendorsStream,
 ]
 
@@ -64,6 +68,14 @@ class TapAcumatica(Tap):
             th.StringType,
             description="OAuth refresh token for the Acumatica OAuth app",
         ),
+        th.Property(
+            "endpoint_version",
+            th.StringType,
+            description=(
+                "Default endpoint version to use, such as 24.200.001. "
+                "Defaults to the newest version on the instance"
+            ),
+        ),
     ).to_dict()
 
     @override
@@ -73,8 +85,10 @@ class TapAcumatica(Tap):
 
     @cached_property
     def default_endpoint_version(self) -> str:
-        """Return the latest Default endpoint version, fetched once per tap."""
-        return fetch_default_endpoint_version(self.config["api_url"])
+        """Return the configured Default endpoint version, else the newest on the instance."""
+        return self.config.get("endpoint_version") or fetch_default_endpoint_version(
+            self.config["api_url"]
+        )
 
     @classmethod
     def access_token_support(

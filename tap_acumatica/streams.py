@@ -372,3 +372,46 @@ class VendorsStream(AcumaticaStream):
         th.Property("Warehouse", th.StringType),
         th.Property("custom", th.ObjectType()),
     ).to_dict()
+
+
+class SubaccountsStream(AcumaticaStream):
+    """Stream for ``subaccounts``. The entity has no modified date, so it syncs in full."""
+
+    name = "subaccounts"
+    path = "/Subaccount"
+    primary_keys: ClassVar[list[str]] = ["id"]
+    replication_key = None
+    schema = th.PropertiesList(
+        th.Property("id", th.StringType),
+        th.Property("rowNumber", th.IntegerType),
+        th.Property("note", th.StringType),
+        th.Property("Active", th.BooleanType),
+        th.Property("Description", th.StringType),
+        th.Property("Secured", th.BooleanType),
+        th.Property("SubaccountCD", th.StringType),
+        th.Property("SubaccountID", th.IntegerType),
+        th.Property("custom", th.ObjectType()),
+    ).to_dict()
+
+
+class VendorClassesStream(AcumaticaStream):
+    """Stream for ``vendor_classes``, the choices for a tenant's default vendor class.
+
+    Syncs in full so the list is always complete. Attributes are left out: expanding them
+    fails on Acumatica 26.200 ("Optimization cannot be performed").
+    """
+
+    name = "vendor_classes"
+    path = "/VendorClass"
+    primary_keys: ClassVar[list[str]] = ["id"]
+    replication_key = None
+    schema = th.PropertiesList(
+        th.Property("id", th.StringType),
+        th.Property("rowNumber", th.IntegerType),
+        th.Property("note", th.StringType),
+        th.Property("ClassID", th.StringType),
+        th.Property("CreatedDateTime", th.DateTimeType),
+        th.Property("Description", th.StringType),
+        th.Property("LastModifiedDateTime", th.DateTimeType),
+        th.Property("custom", th.ObjectType()),
+    ).to_dict()
