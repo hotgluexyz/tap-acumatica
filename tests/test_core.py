@@ -53,3 +53,12 @@ def test_stored_access_token_is_reused_until_near_expiry(seconds_left, refreshes
     assert refresh.called is refreshes
     if not refreshes:
         assert headers["Authorization"] == "Bearer stored"
+
+
+def test_configured_endpoint_version_skips_lookup():
+    """A pinned endpoint version is used without asking the instance."""
+    config = {**SAMPLE_CONFIG, "endpoint_version": "24.200.001"}
+    with mock.patch("tap_acumatica.client.requests.get") as get:
+        stream = TapAcumatica(config=config).discover_streams()[0]
+        assert stream.url_base == "http://acumatica.example/entity/Default/24.200.001"
+    get.assert_not_called()
